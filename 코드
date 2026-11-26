@@ -1,0 +1,384 @@
+%%html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>다약제 복용자를 위한 맞춤형 가디언</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Noto Sans KR"', 'sans-serif'] },
+                    colors: {
+                        guardian: {
+                            50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4',
+                            500: '#14b8a6', 600: '#0d9488', 700: '#0f766e', 800: '#115e59'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Noto Sans KR', sans-serif; background-color: #f8fafc; }
+        .tab-active { border-bottom: 3px solid #0d9488; color: #0f766e; font-weight: 700; background-color: #f0fdfa; }
+        .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 상단 헤더 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="bg-guardian-600 text-white p-2 rounded-xl">
+                    <i data-lucide="shield-plus" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-slate-900">다약제 복용자 맞춤 가디언</h1>
+                    <p class="text-xs text-slate-500">신체정보 · 복용약 상호작용 · 영양제 과부족 · 증상별 가이드</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl text-xs flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-guardian-500 animate-pulse"></span>
+                    <span id="badgeUser" class="font-bold text-slate-800">홍길동 (만 68세, 남성)</span>
+                </div>
+                <button onclick="fillSampleData()" class="text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-3 py-1.5 rounded-xl border border-indigo-200 transition">
+                    예시 채우기
+                </button>
+            </div>
+        </div>
+
+        <!-- 탭 메뉴 -->
+        <div class="max-w-7xl mx-auto px-4 flex border-t border-slate-100">
+            <button onclick="showTab('profile')" id="btn-profile" class="tab-active py-3 px-4 text-sm font-medium transition flex items-center gap-1.5">
+                <i data-lucide="user" class="w-4 h-4"></i> 1. 신체 및 BMI
+            </button>
+            <button onclick="showTab('meds')" id="btn-meds" class="py-3 px-4 text-sm font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+                <i data-lucide="pill" class="w-4 h-4"></i> 2. 복용약 상호작용
+            </button>
+            <button onclick="showTab('supplements')" id="btn-supplements" class="py-3 px-4 text-sm font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+                <i data-lucide="apple" class="w-4 h-4"></i> 3. 영양제 과부족
+            </button>
+            <button onclick="showTab('symptoms')" id="btn-symptoms" class="py-3 px-4 text-sm font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+                <i data-lucide="stethoscope" class="w-4 h-4"></i> 4. 증상별 추천
+            </button>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-grow">
+
+        <!-- TAB 1: 신체정보 & BMI -->
+        <div id="tab-content-profile" class="animate-fade-in space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+                    <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2"><i data-lucide="clipboard-list" class="text-guardian-600"></i>신체 프로필 입력</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">이름</label>
+                            <input type="text" id="input-name" value="홍길동" oninput="calculateBmi()" class="w-full px-3 py-2 border rounded-xl text-sm">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">만 나이 (세)</label>
+                                <input type="number" id="input-age" value="68" oninput="calculateBmi()" class="w-full px-3 py-2 border rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">성별</label>
+                                <select id="input-gender" onchange="calculateBmi()" class="w-full px-3 py-2 border rounded-xl text-sm">
+                                    <option value="남성" selected>남성</option>
+                                    <option value="여성">여성</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">신장 (cm)</label>
+                                <input type="number" id="input-height" value="170" oninput="calculateBmi()" class="w-full px-3 py-2 border rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">체중 (kg)</label>
+                                <input type="number" id="input-weight" value="78" oninput="calculateBmi()" class="w-full px-3 py-2 border rounded-xl text-sm">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+                    <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2"><i data-lucide="activity" class="text-guardian-600"></i>BMI 측정 결과</h2>
+                    <div class="bg-slate-50 p-4 rounded-xl text-center space-y-2">
+                        <p class="text-sm text-slate-500 font-medium">나의 체질량지수 (BMI)</p>
+                        <p id="bmi-val" class="text-4xl font-black text-rose-500">26.99</p>
+                        <span id="bmi-status" class="inline-block text-xs font-bold px-3 py-1 bg-rose-100 text-rose-700 rounded-full">과체중 (비만 1단계)</span>
+                    </div>
+                    <div class="mt-4 text-xs text-slate-600 space-y-1.5">
+                        <p>• <b>표준 몸무게 범위:</b> 53.5kg ~ 66.2kg (정상 범위 기준)</p>
+                        <p>• <b>적정 건강 가이드:</b> 65세 이상 다약제 복용자의 경우, 근감소성 비만을 방지하기 위해 과도한 체중 감량보다는 충분한 단백질 섭취와 약한 근력 운동의 병행을 권장합니다.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: 복용약물 상호작용 -->
+        <div id="tab-content-meds" class="hidden animate-fade-in space-y-6">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+                <h2 class="text-lg font-bold text-slate-900 mb-2 flex items-center gap-2"><i data-lucide="alert-triangle" class="text-amber-500"></i>복용 약물 리스트 및 상호작용 자가진단</h2>
+                <p class="text-xs text-slate-500 mb-4">현재 처방받아 복용 중이신 주요 의약품들을 선택하시거나, 기입하여 약물 조합 위험도를 판단합니다.</p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <div class="p-4 border border-rose-200 bg-rose-50/50 rounded-xl">
+                        <label class="flex items-center gap-2 text-sm font-bold text-rose-800">
+                            <input type="checkbox" id="med-aspirin" checked onchange="checkInteractions()" class="w-4 h-4 text-rose-600 rounded"> 아스피린 (항혈소판제)
+                        </label>
+                        <p class="text-xs text-slate-500 mt-1">혈전 예방, 심혈관 보호 목적으로 자주 처방됩니다.</p>
+                    </div>
+                    <div class="p-4 border border-rose-200 bg-rose-50/50 rounded-xl">
+                        <label class="flex items-center gap-2 text-sm font-bold text-rose-800">
+                            <input type="checkbox" id="med-nsaid" checked onchange="checkInteractions()" class="w-4 h-4 text-rose-600 rounded"> 이부프로펜/소염진통제
+                        </label>
+                        <p class="text-xs text-slate-500 mt-1">관절염, 근육통 통증 완화 목적의 소염진통제.</p>
+                    </div>
+                    <div class="p-4 border border-amber-200 bg-amber-50/50 rounded-xl">
+                        <label class="flex items-center gap-2 text-sm font-bold text-amber-800">
+                            <input type="checkbox" id="med-warfarin" checked onchange="checkInteractions()" class="w-4 h-4 text-amber-600 rounded"> 와파린 (항응고제)
+                        </label>
+                        <p class="text-xs text-slate-500 mt-1">심방세동 등 혈류 위험 관리용 강한 항응고 목적.</p>
+                    </div>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 p-5 rounded-xl space-y-3">
+                    <h3 class="text-sm font-bold text-amber-900 flex items-center gap-1.5">
+                        <i data-lucide="shield-alert" class="w-4 h-4"></i> 경고: 위험한 약물 상호작용 검출
+                    </h3>
+                    <ul class="text-xs text-amber-800 list-disc pl-5 space-y-2">
+                        <li><b>[위험도: 매우높음] 아스피린 + 이부프로펜(소염진통제):</b> 두 약물을 동시 복용 시 위점막 손상 및 위장관 출혈 위험이 대폭(최대 3~4배) 증가합니다.</li>
+                        <li><b>[위험도: 매우높음] 아스피린 + 와파린:</b> 혈액이 지나치게 희석되어 상처 발생 시 지혈 장애, 내출혈(뇌출혈, 위장출혈)의 주요 원인이 될 수 있습니다.</li>
+                        <li><b>[전문의 권고사항]:</b> 진통이 심한 경우 소염진통제 대신 위장장애가 덜한 <b>아세트아미노펜(타이레놀 계열)</b>을 우선 권장하며 처방의와 반드시 상의하십시오.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: 영양제 과부족 -->
+        <div id="tab-content-supplements" class="hidden animate-fade-in space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+                    <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2"><i data-lucide="clipboard-list" class="text-guardian-600"></i>복용 중인 건강 영양제 체크</h2>
+                    <div class="space-y-3">
+                        <label class="flex items-start gap-2.5 p-3 border rounded-xl hover:bg-slate-50 cursor-pointer">
+                            <input type="checkbox" id="supp-calcium" checked onchange="checkSupplements()" class="mt-1 w-4 h-4 text-guardian-600 rounded">
+                            <div>
+                                <span class="text-sm font-bold block text-slate-800">칼슘 영양제</span>
+                                <span class="text-xs text-slate-500">골다공증 예방을 위한 칼슘 보충제</span>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-2.5 p-3 border rounded-xl hover:bg-slate-50 cursor-pointer">
+                            <input type="checkbox" id="supp-vitd" checked onchange="checkSupplements()" class="mt-1 w-4 h-4 text-guardian-600 rounded">
+                            <div>
+                                <span class="text-sm font-bold block text-slate-800">비타민 D</span>
+                                <span class="text-xs text-slate-500">뼈 건강 및 칼슘 흡수 향상용 필수 비타민</span>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-2.5 p-3 border rounded-xl hover:bg-slate-50 cursor-pointer">
+                            <input type="checkbox" id="supp-iron" checked onchange="checkSupplements()" class="mt-1 w-4 h-4 text-guardian-600 rounded">
+                            <div>
+                                <span class="text-sm font-bold block text-slate-800">고함량 종합 철분제</span>
+                                <span class="text-xs text-slate-500">빈혈 개선을 위한 산화철 성분 영양제</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+                    <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2"><i data-lucide="heart-handshake" class="text-guardian-600"></i>과부족 및 상호 흡수 영향 분석</h2>
+                    <div id="supp-analysis-output" class="space-y-3">
+                        <div class="p-4 bg-emerald-50 border border-emerald-100 rounded-xl">
+                            <h4 class="text-xs font-bold text-emerald-800 flex items-center gap-1"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i> 우수한 궁합 조합</h4>
+                            <p class="text-xs text-emerald-700 mt-1"><b>[칼슘 + 비타민D]:</b> 비타민D가 칼슘의 체내 소장 흡수율을 30% 이상 극대화하여 뼈 강도를 높이는 매우 올바른 섭취 조합입니다.</p>
+                        </div>
+                        <div class="p-4 bg-rose-50 border border-rose-100 rounded-xl">
+                            <h4 class="text-xs font-bold text-rose-800 flex items-center gap-1"><i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> 주의가 필요한 간섭 조합</h4>
+                            <p class="text-xs text-rose-700 mt-1"><b>[칼슘 + 철분 동시 섭취]:</b> 칼슘과 철분은 소장 흡수 통로가 같아 동시 섭취 시 서로의 체내 흡수를 강력히 방해합니다. 최상의 효율을 위해 <b>철분은 공복(아침), 칼슘은 식후(저녁)</b>로 최소 4시간 이상 간격을 두고 복용하십시오.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: 증상별 맞춤 추천 -->
+        <div id="tab-content-symptoms" class="hidden animate-fade-in space-y-6">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+                <h2 class="text-lg font-bold text-slate-900 mb-2 flex items-center gap-2"><i data-lucide="help-circle" class="text-guardian-600"></i>불편한 타겟 증상 선택</h2>
+                <p class="text-xs text-slate-500 mb-4">해당하는 이상 증상을 누르시면 안전한 성분과 다약제 복용 시 피해야 할 성분을 즉각 분류해 드립니다.</p>
+                <div class="flex flex-wrap gap-2.5 mb-6">
+                    <button onclick="showSymptom('headache')" id="sym-headache" class="px-4 py-2.5 rounded-xl border text-sm font-semibold bg-guardian-600 text-white border-guardian-600 transition">두통 · 관절통</button>
+                    <button onclick="showSymptom('cold')" id="sym-cold" class="px-4 py-2.5 rounded-xl border text-sm font-semibold bg-white text-slate-700 border-slate-200 hover:bg-slate-50 transition">코막힘 · 초기 감기</button>
+                    <button onclick="showSymptom('stomach')" id="sym-stomach" class="px-4 py-2.5 rounded-xl border text-sm font-semibold bg-white text-slate-700 border-slate-200 hover:bg-slate-50 transition">위 쓰림 · 소화 불량</button>
+                </div>
+                <div id="symptom-detail-box" class="border border-slate-200 p-5 rounded-2xl space-y-4 bg-slate-50/50">
+                    <!-- 가변 영역 -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-4 bg-emerald-50/80 border border-emerald-100 rounded-xl space-y-2">
+                            <span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md">권장 안전 의약 성분</span>
+                            <h4 class="text-sm font-bold text-slate-800">아세트아미노펜 (단일제)</h4>
+                            <p class="text-xs text-slate-600">위장 장애를 유발하지 않으며, 신장에 부담을 주지 않아 고혈압, 당뇨 등 기초 혈관 조절 약물을 드시는 고령자분들께 가장 안전한 일차 해열진통제입니다.</p>
+                        </div>
+                        <div class="p-4 bg-rose-50/80 border border-rose-100 rounded-xl space-y-2">
+                            <span class="text-xs font-bold bg-rose-100 text-rose-800 px-2 py-0.5 rounded-md">중복 금지 및 비추천 성분</span>
+                            <h4 class="text-sm font-bold text-slate-800">덱시부프로펜, 나프록센 등 NSAIDs 계열</h4>
+                            <p class="text-xs text-slate-600">심장 질환 위험도를 소폭 높이고, 아스피린 및 항응고 복용자의 상부 위장관 출혈 위험을 대폭 증가시킬 수 있으므로 주의해야 합니다.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 푸터 -->
+    <footer class="bg-slate-900 text-slate-400 py-6 text-center text-xs mt-12 border-t border-slate-800">
+        <p class="max-w-2xl mx-auto px-4">본 서비스는 맞춤 정보성 시뮬레이션이며, 처방 변경 등 치료 계획을 결정하기 전에는 반드시 담당 주치의 및 전문 약사와 상의하셔야 합니다.</p>
+    </footer>
+
+    <script>
+        // 탭 제어
+        function showTab(tabId) {
+            ['profile', 'meds', 'supplements', 'symptoms'].forEach(id => {
+                document.getElementById(`tab-content-${id}`).classList.add('hidden');
+                document.getElementById(`btn-${id}`).className = "py-3 px-4 text-sm font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5";
+            });
+            document.getElementById(`tab-content-${tabId}`).classList.remove('hidden');
+            document.getElementById(`btn-${tabId}`).className = "tab-active py-3 px-4 text-sm font-medium transition flex items-center gap-1.5";
+        }
+
+        // BMI 실시간 계산기
+        function calculateBmi() {
+            const name = document.getElementById('input-name').value || '미기입';
+            const age = document.getElementById('input-age').value;
+            const gender = document.getElementById('input-gender').value;
+            const h = parseFloat(document.getElementById('input-height').value) / 100;
+            const w = parseFloat(document.getElementById('input-weight').value);
+
+            document.getElementById('badgeUser').textContent = `${name} (만 ${age}세, ${gender})`;
+
+            if (h > 0 && w > 0) {
+                const bmi = (w / (h * h)).toFixed(2);
+                document.getElementById('bmi-val').textContent = bmi;
+
+                let status = "";
+                let colorClass = "";
+                if (bmi < 18.5) {
+                    status = "저체중";
+                    colorClass = "text-sky-500 bg-sky-100";
+                } else if (bmi < 23) {
+                    status = "정상";
+                    colorClass = "text-emerald-500 bg-emerald-100";
+                } else if (bmi < 25) {
+                    status = "과체중 (비만 전단계)";
+                    colorClass = "text-yellow-600 bg-yellow-100";
+                } else {
+                    status = "비만 1단계";
+                    colorClass = "text-rose-500 bg-rose-100";
+                }
+                const el = document.getElementById('bmi-status');
+                el.textContent = status;
+                el.className = `inline-block text-xs font-bold px-3 py-1 rounded-full ${colorClass}`;
+            }
+        }
+
+        // 약물 상호작용 검사 실시간 업데이트
+        function checkInteractions() {
+            const count = (document.getElementById('med-aspirin').checked ? 1:0) +
+                          (document.getElementById('med-nsaid').checked ? 1:0) +
+                          (document.getElementById('med-warfarin').checked ? 1:0);
+            document.getElementById('medCountBadge').textContent = count;
+        }
+
+        // 영양제 과부족 실시간 변경
+        function checkSupplements() {
+            const count = (document.getElementById('supp-calcium').checked ? 1:0) +
+                          (document.getElementById('supp-vitd').checked ? 1:0) +
+                          (document.getElementById('supp-iron').checked ? 1:0);
+            document.getElementById('suppCountBadge').textContent = count;
+        }
+
+        // 예시 채우기 함수
+        function fillSampleData() {
+            document.getElementById('input-name').value = "홍길동";
+            document.getElementById('input-age').value = 68;
+            document.getElementById('input-gender').value = "남성";
+            document.getElementById('input-height').value = 170;
+            document.getElementById('input-weight').value = 78;
+            calculateBmi();
+            lucide.createIcons();
+        }
+
+        // 증상별 맞춤 추천 탭 제어
+        function showSymptom(type) {
+            ['headache', 'cold', 'stomach'].forEach(id => {
+                document.getElementById(`sym-${id}`).className = "px-4 py-2.5 rounded-xl border text-sm font-semibold bg-white text-slate-700 border-slate-200 hover:bg-slate-50 transition";
+            });
+            document.getElementById(`sym-${type}`).className = "px-4 py-2.5 rounded-xl border text-sm font-semibold bg-guardian-600 text-white border-guardian-600 transition";
+
+            const detailBox = document.getElementById('symptom-detail-box');
+            if (type === 'headache') {
+                detailBox.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-4 bg-emerald-50/80 border border-emerald-100 rounded-xl space-y-2">
+                            <span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md">권장 안전 의약 성분</span>
+                            <h4 class="text-sm font-bold text-slate-800">아세트아미노펜 (단일성분)</h4>
+                            <p class="text-xs text-slate-600">위장 부담이 극히 적어 소화기성 궤양 또는 만성 혈관질환자분들께 안전한 1차 통증 조절제입니다.</p>
+                        </div>
+                        <div class="p-4 bg-rose-50/80 border border-rose-100 rounded-xl space-y-2">
+                            <span class="text-xs font-bold bg-rose-100 text-rose-800 px-2 py-0.5 rounded-md">중복 금지 및 비추천 성분</span>
+                            <h4 class="text-sm font-bold text-slate-800">이부프로펜, 덱시부프로펜 (NSAIDs)</h4>
+                            <p class="text-xs text-slate-600">심혈관계 작용 및 신장 기능 저하 위험이 있고, 아스피린 복용 시 위점막 파괴 확률을 가중시킵니다.</p>
+                        </div>
+                    </div>`;
+            } else if (type === 'cold') {
+                detailBox.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-4 bg-emerald-50/80 border border-emerald-100 rounded-xl space-y-2">
+                            <span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md">권장 안전 의약 성분</span>
+                            <h4 class="text-sm font-bold text-slate-800">덱스트로메토르판 (진해제)</h4>
+                            <p class="text-xs text-slate-600">맥박과 혈압의 흥분을 유도하지 않는 진해성분으로 심혈관계 환자의 기침 조절에 좋습니다.</p>
+                        </div>
+                        <div class="p-4 bg-rose-50/80 border border-rose-100 rounded-xl space-y-2">
+                            <span class="text-xs font-bold bg-rose-100 text-rose-800 px-2 py-0.5 rounded-md">중복 금지 및 비추천 성분</span>
+                            <h4 class="text-sm font-bold text-slate-800">슈도에페드린 (비충혈제거 코감기약)</h4>
+                            <p class="text-xs text-slate-600">혈관을 강하게 수축시켜 코막힘을 개선하지만, 혈압을 순간적으로 높여 뇌혈관 및 고혈압 복용 환자에게 위험합니다.</p>
+                        </div>
+                    </div>`;
+            } else if (type === 'stomach') {
+                detailBox.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-4 bg-emerald-50/80 border border-emerald-100 rounded-xl space-y-2">
+                            <span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md">권장 안전 의약 성분</span>
+                            <h4 class="text-sm font-bold text-slate-800">알긴산나트륨, 파모티딘 H2차단제</h4>
+                            <p class="text-xs text-slate-600">위점막을 물리적으로 코팅하거나 산 분비를 조절해 복용 약물 간의 강한 흡수방해 간섭을 최소화합니다.</p>
+                        </div>
+                        <div class="p-4 bg-rose-50/80 border border-rose-100 rounded-xl space-y-2">
+                            <span class="text-xs font-bold bg-rose-100 text-rose-800 px-2 py-0.5 rounded-md">중복 금지 및 비추천 성분</span>
+                            <h4 class="text-sm font-bold text-slate-800">과도한 중탄산나트륨(제산제) 복용</h4>
+                            <p class="text-xs text-slate-600">위산의 성질을 중성화시켜 위 속 PH 농도가 높은 상태에서 장용 코팅된 아스피린정이 소장이 아닌 위에서 선용해 위궤양을 야기할 우려가 큽니다.</p>
+                        </div>
+                    </div>`;
+            }
+            lucide.createIcons();
+        }
+
+        // 이니셜 로딩
+        window.onload = function() {
+            calculateBmi();
+            checkInteractions();
+            checkSupplements();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
